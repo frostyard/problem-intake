@@ -18,8 +18,7 @@ export const CLASS_FIELD: Record<Kind, string | null> = {
 export function classOf(report: Report): string {
   const field = CLASS_FIELD[report.kind];
   if (field === null) return "";
-  const value = report.detail[field];
-  return typeof value === "string" ? value : "";
+  return detailString(report, field);
 }
 
 // The client name without its version: "chairlift" or "snosi-health".
