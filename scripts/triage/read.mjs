@@ -6,7 +6,7 @@
 // event id, no report id and no token anywhere, and each diagnostic is a fixed
 // string with a reason code.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";

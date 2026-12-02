@@ -2,7 +2,7 @@
 // mode 0700, each file 0600, JSON written through a temporary file in the
 // same folder and then renamed, so a reader never sees half a document.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { randomBytes } from "node:crypto";
 import { chmodSync, closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from "node:fs";
 import { basename, dirname, join } from "node:path";

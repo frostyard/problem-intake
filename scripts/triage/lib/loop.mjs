@@ -3,7 +3,7 @@
 // qualifiying observation of a regression, the covered day and the `Fixed in`
 // comment. Pure functions, no I/O: the publisher and the tests both use them.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 
 // The step of a cycle. A regression starts a new cycle, so `regressed` is the
 // start of its cycle, like `filed`.

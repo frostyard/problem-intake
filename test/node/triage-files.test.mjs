@@ -134,15 +134,16 @@ test("scripts/triage/seed-allow.mjs writes the 2 allowlists", () => {
   assert.ok(!existsSync(join(tmp, "bad")), "the refused run wrote its output folder");
 });
 
-// Every `ssh` command of the runbook, with its wrapped lines joined. `ssh`
-// joins its arguments into 1 line for the remote shell, so a quoted remote
-// command must be 1 double-quoted argument (docs/runbook/triage.md).
-function sshCommands(text) {
+// Every command of the runbook that runs in openbot, with its wrapped lines
+// joined. The triage job runs on openbot, the Incus VM team/openbot on Minideb
+// (ADR-0008); the operator reaches it from Minideb through `incus exec`, which
+// passes its arguments after `--` as they are, with no remote shell.
+function incusCommands(text) {
   const lines = text.split("\n");
   const commands = [];
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i].trim();
-    if (!line.startsWith("ssh ")) continue;
+    if (!/^(sudo )?incus /.test(line)) continue;
     let command = line;
     while (i + 1 < lines.length) {
       const next = lines[i + 1];
@@ -155,16 +156,18 @@ function sshCommands(text) {
   return commands;
 }
 
-test("every ssh command of the triage runbook quotes its remote command", () => {
-  const host = "fleet@10.0.1.176";
-  const commands = sshCommands(read("docs/runbook/triage.md"));
-  assert.ok(commands.length >= 2, `found ${commands.length} ssh commands, expected at least 2`);
+test("every incus command of the triage runbook runs a command in openbot", () => {
+  const runbook = read("docs/runbook/triage.md");
+  const commands = incusCommands(runbook);
+  assert.ok(commands.length >= 2, `found ${commands.length} incus commands, expected at least 2`);
+  const target = "sudo incus exec openbot --project team ";
   for (const command of commands) {
-    const at = command.indexOf(`${host} `);
-    assert.ok(at >= 0, `no ${host} in: ${command}`);
-    const remote = command.slice(at + host.length + 1).trim();
-    if (!remote.includes("'")) continue;
-    assert.ok(remote.startsWith('"'), `remote command is not 1 double-quoted argument: ${command}`);
-    assert.ok(remote.endsWith('"'), `remote command has no closing quote: ${command}`);
+    assert.ok(command.startsWith(target), `not ${target.trim()}: ${command}`);
+    // The command for openbot follows `--`, so incus reads none of its options.
+    assert.match(command.slice(target.length), /^(-t )?-- \S/, `no -- before the command: ${command}`);
+  }
+  // The team VM and its fleet account are gone; no command reaches them.
+  for (const line of runbook.split("\n")) {
+    assert.ok(!/^\s*ssh /.test(line), `the runbook still has an ssh command: ${line.trim()}`);
   }
 });

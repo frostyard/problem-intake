@@ -65,13 +65,13 @@ reads GlitchTip and files public issues. These rules are not tested; follow
 them all the same.
 
 - **The verified view comes first.** To see problems, run
-  `/usr/local/bin/node scripts/triage/read.mjs --summary` in the triage clone
-  on the team VM. It prints the verified values and the held counts of the
-  last run.
-- **The triage clone runs `/usr/local/bin/node`.** In
-  `~team/.local/share/problem-triage/problem-intake`, call Node by that full
-  path, as the fleet units do. Never use a bare `node` (the mise shim stops on
-  the untrusted `mise.toml`) and never run `mise trust` there
+  `/usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/read.mjs --summary`
+  in the triage clone on openbot, as the account `problem-triage`. It prints
+  the verified values and the held counts of the last run.
+- **The triage clone runs `/usr/local/lib/fleet/node-24.22.1/bin/node`.** In
+  `/var/lib/problem-triage/.local/share/problem-triage/problem-intake`, call
+  Node by that full path, as the fleet units do. Never use a bare `node` (it
+  is not the job's pinned Node) and never run `mise trust` there
   ([runbook](docs/runbook/triage.md#node-in-the-triage-clone)).
 - **The issue level is readable, and unverified.** An agent may read the
   GlitchTip issue list, an issue's title, status, first and last seen, and the
@@ -111,7 +111,7 @@ them all the same.
 - Mock every outgoing request in vitest (`mockFetch` in `test/helpers.ts`);
   no test reaches the network.
 - Scripts are shellcheck-clean; scratch files use `mktemp`.
-- Scripts under `scripts/triage/` use `node:` builtins only (the team VM runs
+- Scripts under `scripts/triage/` use `node:` builtins only (openbot runs
   them with no `npm`); the contract is `docs/specs/triage.md`, and
   `triage/allow/` is seeded by `scripts/triage/seed-allow.mjs`.
 

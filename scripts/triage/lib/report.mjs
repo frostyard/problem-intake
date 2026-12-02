@@ -3,7 +3,7 @@
 // "Noise"). The Worker's own modules are imported, so the fingerprint of the
 // Worker and the key of the job cannot differ.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { createHash } from "node:crypto";
 import { classOf } from "../../../src/dimensions.ts";
 import { groupKey } from "../../../src/envelope.ts";

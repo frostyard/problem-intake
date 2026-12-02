@@ -5,7 +5,7 @@
 // and no forbidden key at any depth. A failure throws FactsError with a fixed
 // reason code; the message never holds a value of the document.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { isPublishedFrame, repoName } from "./frames.mjs";
 
 export const FACTS_SCHEMA = "frostyard.problem-triage-facts/1";

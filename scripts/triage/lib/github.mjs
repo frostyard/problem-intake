@@ -4,7 +4,7 @@
 //
 // A diagnostic never holds stdout or stderr of `gh`: only a fixed reason code.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { execFileSync } from "node:child_process";
 
 // The limit of the run is used up: the rest of the work waits for the next run.

@@ -3,7 +3,7 @@
 // issue `Problem triage health` in frostyard/problem-intake. The public body
 // holds the run status only: no day and no count.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

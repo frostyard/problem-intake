@@ -4,7 +4,7 @@
 // comment to the public health issue. It runs also when the main timer never
 // started, so a dead job is visible. Operational text only: no day, no count.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { fileURLToPath } from "node:url";
 
 import { ConfigError, loadConfig } from "./lib/config.mjs";

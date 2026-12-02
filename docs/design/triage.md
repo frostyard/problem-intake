@@ -1,7 +1,9 @@
 # Problem triage
 
 Living document. Rationale:
-[ADR-0006](../adr/0006-a-triage-job-files-verified-problems-as-public-issues.md).
+[ADR-0006](../adr/0006-a-triage-job-files-verified-problems-as-public-issues.md),
+host and account:
+[ADR-0008](../adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md).
 Contracts: [specs/triage.md](../specs/triage.md).
 
 ## Overview
@@ -73,19 +75,27 @@ scripts/triage/watchdog.mjs ──► 1 comment on the health issue when no run
 
 ## Host items
 
-The fleet role `team_vm` of bketelsen/fleet owns these items on the team VM;
-they are written in that role, not in this repository.
+The fleet role `openbot_problem_triage` of bketelsen/fleet owns these items
+on the VM `openbot` (Incus project `team` on Minideb), applied by the fleet
+playbook `ansible/playbooks/minideb-openbot-vm.yml`; they are written in that
+role, not in this repository
+([ADR-0008](../adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md)).
+The job runs as the system account `problem-triage`, home
+`/var/lib/problem-triage`, not as `openbot`, the account of the OpenBot
+agents.
 
 | Item | Value |
 | --- | --- |
-| Code | `~team/.local/share/problem-triage/problem-intake`: a clone of frostyard/problem-intake. Before each run the unit runs `git fetch --quiet origin main` and `git checkout --quiet --detach origin/main`, so a merged change runs the next day. A failed fetch does not stop the run (the `-` prefix): the old checkout runs, and the reader records `checkout_failed` in `run.notes` |
-| Helper | `/usr/local/sbin/problem-triage-set-token`, root, mode `0700`, needs a tty, reads the token with `read -rs`, checks its shape, and drops to `team` with `runuser -u team` for every file step. It prints only `token saved` or 1 fixed error line |
-| Token file | `~team/.config/problem-triage/glitchtip-read.token` and `glitchtip-read.created` |
-| State | `~team/.local/state/problem-triage/`, mode `0700`: `facts.json`, `published.json`, `health.json`, `heartbeat`, `cache/` |
-| `problem-triage.service` (user) | `Type=oneshot`; the 2 fetch steps; `ExecStart=-/usr/local/bin/node scripts/triage/read.mjs` (the `-` lets the publisher run when the reader fails); `ExecStart=/usr/local/bin/node scripts/triage/publish.mjs`; `TimeoutStartSec=35min` |
-| `problem-triage.timer` (user) | `OnCalendar=*-*-* 06:15:00 America/New_York`, `Persistent=true` |
-| `problem-triage-watchdog.service` and `.timer` (user) | `OnCalendar=*-*-* 12:00:00 America/New_York`; `ExecStart=/usr/local/bin/node scripts/triage/watchdog.mjs` |
-| Flag | `problem_triage_enabled` in the fleet role `team_vm`, default false. Both timers are enabled only when it is true |
+| Code | `/var/lib/problem-triage/.local/share/problem-triage/problem-intake`: a clone of frostyard/problem-intake. Before each run the unit runs `git fetch --quiet origin main` and `git checkout --quiet --detach origin/main`, so a merged change runs the next day. A failed fetch does not stop the run (the `-` prefix): the old checkout runs, and the reader records `checkout_failed` in `run.notes` |
+| Tools | Node `/usr/local/lib/fleet/node-24.22.1/bin/node` and `gh` `/usr/local/lib/fleet/gh-2.103.3/bin/gh`, pinned by the role and called by full path; no mise. The units set `PATH=/usr/local/lib/fleet/gh-2.103.3/bin:/usr/local/lib/fleet/node-24.22.1/bin:/usr/bin:/bin` |
+| Helpers | `/usr/local/sbin/problem-triage-set-token`, root, mode `0700`, needs a tty, reads the token with `read -rs`, checks its shape, and drops to `problem-triage` with `runuser` for every file step. It prints only `token saved` or 1 fixed error line. `/usr/local/sbin/problem-triage-gh-login`, root, mode `0700`, needs a tty, runs `gh auth login --hostname github.com --git-protocol https` as `problem-triage`; the sign-in is `frostyard-machines` |
+| Token file | `/var/lib/problem-triage/.config/problem-triage/glitchtip-read.token` and `glitchtip-read.created` |
+| `gh` sign-in | `/var/lib/problem-triage/.config/gh/hosts.yml` |
+| State | `/var/lib/problem-triage/.local/state/problem-triage/`, mode `0700`: `facts.json`, `published.json`, `health.json`, `heartbeat`, `cache/` |
+| `problem-triage.service` (system) | `Type=oneshot`; `User=problem-triage`, `Group=problem-triage`, `Environment=HOME=/var/lib/problem-triage`; the 2 fetch steps; `ExecStart=-/usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/read.mjs` (the `-` lets the publisher run when the reader fails); `ExecStart=/usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/publish.mjs`; `TimeoutStartSec=35min`; `UMask=0077`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`, `ProtectHome=yes`, `ReadWritePaths=/var/lib/problem-triage` |
+| `problem-triage.timer` (system) | `OnCalendar=*-*-* 06:15:00 America/New_York`, `Persistent=true` |
+| `problem-triage-watchdog.service` and `.timer` (system) | as `problem-triage`; `OnCalendar=*-*-* 12:00:00 America/New_York`, `Persistent=true`; `ExecStart=/usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/watchdog.mjs` |
+| Flag | `fleet_problem_triage_enabled` in the fleet role `openbot_problem_triage`, default true. The play enables both timers only when it is true, the token file exists, and `gh auth status --active --hostname github.com` as `problem-triage` shows the active account `frostyard-machines` (a logout leaves `hosts.yml` behind, and a personal sign-in would publish as that person). The play never starts a run |
 
 06:15 plus the unit timeout ends before the 07:00 backup and the Sunday 07:00
 to 08:00 reboot window, and after the NAS jobs that end at 02:45. The reader
@@ -110,13 +120,13 @@ is a backstop. Fleet's drift check reports a timer that is not in its set state.
 
 ## Operational notes
 
-- **Where to look.** On the team VM as `team`, in the clone:
-  `/usr/local/bin/node scripts/triage/read.mjs --summary` (the verified
+- **Where to look.** On openbot as `problem-triage`, in the clone:
+  `/usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/read.mjs --summary` (the verified
   problems and the held counts of the last run; the full path, as the units
   use it: [runbook](../runbook/triage.md#node-in-the-triage-clone)), `~/.local/state/problem-triage/facts.json`,
   `~/.local/state/problem-triage/health.json`,
-  `systemctl --user status problem-triage.service`, and
-  `journalctl --user -u problem-triage.service`. The public health issue
+  `systemctl status problem-triage.service`, and
+  `journalctl -u problem-triage.service`. The public health issue
   `Problem triage health` in frostyard/problem-intake shows the operational
   status of the last run.
 - **Failure modes.** A `run.status` other than `ok` shows in the health issue
@@ -131,9 +141,11 @@ is a backstop. Fleet's drift check reports a timer that is not in its set state.
   start is visible too. The public status holds no day and no count: it says
   `run.status`, `run.notes`, "token rotation due: yes or no" and "work deferred:
   yes or no", and nothing else.
-- **Backup and rebuild.** The Minideb backup of the team VM holds neither
-  `~team/.config/problem-triage` nor `~team/.local/state`. After a rebuild the
-  token step runs again, and the publisher rebuilds `published.json` from its
+- **Backup and rebuild.** Fleet's daily Minideb backup of openbot (07:00
+  America/New_York) holds OpenBot's state under `/var/lib/openbot` only, so it
+  holds neither the token file, the `gh` sign-in nor the state folder of
+  `problem-triage`. After a rebuild the token step and the `gh` sign-in step
+  run again, and the publisher rebuilds `published.json` from its
   own marker comments on the tracked issues: no issue is filed twice and no
   loop step is repeated. `released_day` comes back from the release day or the
   image `created` day; for a `feature:` boundary it is the recovery day, with

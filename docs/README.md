@@ -25,6 +25,7 @@ Docs are split by the question they answer:
 - [0005 — The Worker sends no report_id tag to GlitchTip](adr/0005-the-worker-sends-no-report-id-tag.md)
 - [0006 — A daily triage job files verified problems as public issues in the owner repository](adr/0006-a-triage-job-files-verified-problems-as-public-issues.md)
 - [0007 — GlitchTip runs as 1 all-in-one web service](adr/0007-glitchtip-runs-as-one-all-in-one-web-service.md)
+- [0008 — The triage job runs as its own account on openbot](adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md)
 
 ### Design
 

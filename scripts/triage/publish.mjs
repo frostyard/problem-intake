@@ -9,7 +9,7 @@
 // diagnosed with a fixed string: no value of a report, no token, no response
 // body, and no `console` output of `gh`.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

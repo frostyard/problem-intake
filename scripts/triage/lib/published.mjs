@@ -3,7 +3,7 @@
 // GitHub. Written after each GitHub action, so an action whose state write was
 // lost is not repeated.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readJson, StateError, writeJsonAtomic } from "./state.mjs";

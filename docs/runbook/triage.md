@@ -2,9 +2,12 @@
 
 For the operator. The triage job reads GlitchTip with a read-only token and
 opens public GitHub issues from it
-([spec](../specs/triage.md), [design](../design/triage.md)). No value in this
-runbook is a secret: the token value is written by hand on the team VM and is
-never in Git, an issue, a PR, the homewiki or a chat.
+([spec](../specs/triage.md), [design](../design/triage.md)). It runs on the VM
+`openbot` (Incus project `team` on Minideb) as the system account
+`problem-triage`
+([ADR-0008](../adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md)).
+No value in this runbook is a secret: the token value is written by hand on
+openbot and is never in Git, an issue, a PR, the homewiki or a chat.
 
 ## R1. The read token
 
@@ -16,43 +19,40 @@ never in Git, an issue, a PR, the homewiki or a chat.
 4. Never paste the value into a file in a repository, an issue, a PR, the
    homewiki or a chat.
 
-## R2. The token file on the team VM
+## R2. The token file and the `gh` sign-in on openbot
 
-Precondition: the fleet role `team_vm` change that installs the helper is
-applied. This step writes the token file for the `team` user, so the job can
-read it.
+Precondition: the fleet role `openbot_problem_triage` change that installs the
+helpers is applied (fleet playbook `ansible/playbooks/minideb-openbot-vm.yml`).
+This step writes the token file and the `gh` sign-in for the account
+`problem-triage`, so the job can read them.
 
-Run from the root of a bketelsen/fleet checkout on the operator workstation:
+Run on Minideb:
 
 ```sh
-ssh -t -i ~/.ssh/semaphore-fleet-hosts -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=ansible/ssh/team_known_hosts fleet@10.0.1.176 "sudo /usr/local/sbin/problem-triage-set-token"
+sudo incus exec openbot --project team -t -- /usr/local/sbin/problem-triage-set-token
 ```
-
-The whole remote command is 1 double-quoted argument. `ssh` joins its
-arguments into 1 line for the remote shell, so a quote that is not inside a
-quoted argument is lost there.
 
 Paste the token at the hidden prompt. It prints `token saved`.
 
-Check it. The output is `team 600`:
+Check it. The output is `problem-triage 600`:
 
 ```sh
-ssh -i ~/.ssh/semaphore-fleet-hosts -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=ansible/ssh/team_known_hosts fleet@10.0.1.176 "sudo stat -c '%U %a' /var/home/team/.config/problem-triage/glitchtip-read.token"
+sudo incus exec openbot --project team -- stat -c '%U %a' /var/lib/problem-triage/.config/problem-triage/glitchtip-read.token
 ```
 
-Fallback on Minideb:
+Then sign the account in to GitHub. Sign in as the machine account
+`frostyard-machines`, never as the operator's own account:
 
 ```sh
-sudo incus exec team --project team -t -- /usr/local/sbin/problem-triage-set-token
-sudo incus exec team --project team -- stat -c '%U %a' /var/home/team/.config/problem-triage/glitchtip-read.token
+sudo incus exec openbot --project team -t -- /usr/local/sbin/problem-triage-gh-login
 ```
 
-The second command prints `team 600` too.
+The helper runs `gh auth login --hostname github.com --git-protocol https` as
+`problem-triage`; follow its prompts. A sign-in of any other account keeps the
+timers off ([Turn the job on](#turn-the-job-on)).
 
-When the first command prints
-`sudo: /usr/local/sbin/problem-triage-set-token: command not found`, the fleet
-change is not applied yet. Stop here and apply it first: there is no token file
-to write.
+When `incus exec` reports that a helper is not found, the fleet change is not
+applied yet. Stop here and apply it first: there is no token file to write.
 
 ## R3. The `problem-report` label
 
@@ -86,7 +86,8 @@ same way.
 
 The timer stays off until every item below holds:
 
-- R2 is done: the check prints `team 600`.
+- R2 is done: the check prints `problem-triage 600`, and the account is
+  signed in to GitHub as `frostyard-machines`.
 - R3 is done: `problem-report` exists in the 10 repositories.
 - core ADR-0074 is merged:
   <https://github.com/frostyard/core/blob/main/docs/adr/0074-publish-verified-fault-records-as-public-issues.md>
@@ -105,43 +106,45 @@ The timer stays off until every item below holds:
   different value, an earlier date or a time other than `00:00:00Z` stops the
   go-live.
 
-Then set `problem_triage_enabled` to true in the fleet role `team_vm`, and
-apply it through the Semaphore template "Team VM configure". After the apply,
-`systemctl --user list-timers` as `team` shows `problem-triage.timer` and
-`problem-triage-watchdog.timer`.
+Then apply the fleet playbook `ansible/playbooks/minideb-openbot-vm.yml` with
+`fleet_problem_triage_enabled` true (the default of the fleet role
+`openbot_problem_triage`). The play enables both timers only when that flag is
+true, the token file exists, and
+`gh auth status --active --hostname github.com` as `problem-triage` shows the
+active account `frostyard-machines`; it never starts a run. After the apply, `systemctl list-timers` on openbot
+shows `problem-triage.timer` and `problem-triage-watchdog.timer`.
 
 ## Node in the triage clone
 
-The clone `~team/.local/share/problem-triage/problem-intake` runs with
-`/usr/local/bin/node`, by its full path. Every command that you run by hand
-there uses that path too:
+The clone `/var/lib/problem-triage/.local/share/problem-triage/problem-intake`
+runs with `/usr/local/lib/fleet/node-24.22.1/bin/node`, by its full path.
+Every command that you run by hand there runs as `problem-triage` and uses
+that path too. As root on openbot (from Minideb:
+`sudo incus exec openbot --project team -- bash`):
 
 ```sh
-cd ~/.local/share/problem-triage/problem-intake
-/usr/local/bin/node scripts/triage/read.mjs --summary
+sudo -u problem-triage -H sh -c 'cd ~/.local/share/problem-triage/problem-intake && /usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/read.mjs --summary'
 ```
 
 Do not use a bare `node` there, and do not run `mise trust` there. The reasons:
 
 - **The units use this path.** `problem-triage.service` (06:15) and
-  `problem-triage-watchdog.service` (12:00) call `/usr/local/bin/node` in each
-  `ExecStart` ([design, Host items](../design/triage.md#host-items)). A run by
-  hand with the same binary runs the same Node as the timed run.
-- **A bare `node` fails there.** On the team VM, `node` on the `PATH` of a
-  shell is the mise shim. The clone's [`mise.toml`](../../mise.toml) is not
-  trusted, so the shim stops with `Config files in ... mise.toml are not
-  trusted` and runs nothing.
-- **A trust would not last and would not match.** mise keeps its trust list in
-  `~team/.local/state/mise/`, and the backup of the team VM does not hold
-  `~team/.local/state` (see [After a rebuild](#after-a-rebuild-of-the-team-vm)),
-  so a trust is lost at the next rebuild. A trusted shim also picks Node from
-  the `mise.toml` of the `main` that the unit fetched that morning, not from
-  the binary that the units call.
+  `problem-triage-watchdog.service` (12:00) call
+  `/usr/local/lib/fleet/node-24.22.1/bin/node` in each `ExecStart`
+  ([design, Host items](../design/triage.md#host-items)). A run by hand with
+  the same binary runs the same Node as the timed run.
+- **A bare `node` is not that binary.** The fleet role pins Node and `gh`
+  under `/usr/local/lib/fleet/` for the job, and only the units put them on
+  the `PATH`. In another shell a bare `node` finds another Node, or none.
+- **A trust would not match.** A trusted mise shim picks Node from the
+  `mise.toml` of the `main` that the unit fetched that morning, not from the
+  binary that the units call.
 - **The scripts need no tool from mise.** The scripts under `scripts/triage/`
   import `node:` builtins only, and the job runs no `npm`.
 
-The units are fleet's (role `team_vm`). This rule changes no unit and no
-timer.
+The units are fleet's (role `openbot_problem_triage`). This rule changes no
+unit and no timer. The version in the path follows the fleet pin
+`fleet_problem_triage_node_version`.
 
 ## Rotation
 
@@ -163,9 +166,11 @@ it yearly:
 The token has read scopes only, so a leak reaches the reports of opted-in
 hosts and cannot change or delete an issue.
 
-## After a rebuild of the team VM
+## After a rebuild of openbot
 
-1. R2 again: the backup holds neither the token file nor the state folder.
+1. R2 again: fleet's daily Minideb backup of openbot holds OpenBot's state
+   under `/var/lib/openbot` only, so it holds neither the token file, the `gh`
+   sign-in nor the state folder of `problem-triage`.
 2. The publisher rebuilds `published.json` from its own marker comments on the
    tracked issues: no issue is filed twice and no loop step is repeated.
 3. `released_day` comes back from the same public source as at the release
@@ -178,8 +183,9 @@ hosts and cannot change or delete an issue.
    `last_counted_day` at `null`.
 5. When 1 of those source reads fails, that key stays in recovery: no loop
    progress and no comment for it, and the next run tries again.
-6. Commands by hand in the clone still use `/usr/local/bin/node`, not
-   `mise trust` ([Node in the triage clone](#node-in-the-triage-clone)).
+6. Commands by hand in the clone still use
+   `/usr/local/lib/fleet/node-24.22.1/bin/node`, not `mise trust`
+   ([Node in the triage clone](#node-in-the-triage-clone)).
 
 ## Copies
 
@@ -195,5 +201,7 @@ arithmetic is in [glitchtip.md](glitchtip.md#retention).
 - Contract: [specs/triage.md](../specs/triage.md)
 - Context: [design/triage.md](../design/triage.md)
 - Rationale:
-  [ADR-0006](../adr/0006-a-triage-job-files-verified-problems-as-public-issues.md)
+  [ADR-0006](../adr/0006-a-triage-job-files-verified-problems-as-public-issues.md),
+  host and account:
+  [ADR-0008](../adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md)
 - GlitchTip host steps: [glitchtip.md](glitchtip.md)

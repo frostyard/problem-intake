@@ -1,6 +1,6 @@
 # 0006 — A daily triage job files verified problems as public issues in the owner repository
 
-- **Status:** Accepted
+- **Status:** Accepted; the host and the account of the job superseded by [0008](0008-the-triage-job-runs-as-its-own-account-on-openbot.md)
 - **Date:** 2026-11-06
 
 ## Context
