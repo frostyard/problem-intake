@@ -5,7 +5,9 @@ GitHub issues, and that later checks that a released fix stopped them.
 Consumers: `scripts/triage/read.mjs`, `scripts/triage/publish.mjs`,
 `scripts/triage/watchdog.mjs`, `scripts/triage/seed-allow.mjs`, the tests in
 `test/node/triage-*.test.mjs`, and the agents that read the verified summary.
-Rationale: [ADR-0006](../adr/0006-a-triage-job-files-verified-problems-as-public-issues.md);
+Rationale: [ADR-0006](../adr/0006-a-triage-job-files-verified-problems-as-public-issues.md),
+host and account
+[ADR-0008](../adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md);
 core
 [ADR-0074](https://github.com/frostyard/core/blob/main/docs/adr/0074-publish-verified-fault-records-as-public-issues.md)
 holds the closed list of public fields. Where the 2 disagree, core ADR-0074
@@ -44,8 +46,8 @@ run with exit 2 and no request. A test GlitchTip URL MUST have the host
 
 | Item | Rule |
 | --- | --- |
-| Path | `/var/home/team/.config/problem-triage/glitchtip-read.token` |
-| Owner, mode | owner `team`; the folder `0700`, the file `0600` |
+| Path | `/var/lib/problem-triage/.config/problem-triage/glitchtip-read.token` (`~/.config/problem-triage/glitchtip-read.token` of the account `problem-triage`) |
+| Owner, mode | owner `problem-triage`; the folder `0700`, the file `0600` |
 | Value | 64 lowercase hex characters (`^[0-9a-f]{64}$`) and 1 newline |
 | Creation day | `glitchtip-read.created`: `^\d{4}-\d{2}-\d{2}$` |
 | Use | 1 header, `Authorization: Bearer <token>`, on `GET` requests only |
@@ -59,7 +61,7 @@ diagnostic line or in a GitHub text.
 ### State files
 
 The state folder is `~/.local/state/problem-triage/`, mode `0700`, owner
-`team`.
+`problem-triage`.
 
 | File | Mode | Holds |
 | --- | --- | --- |
@@ -132,18 +134,18 @@ exit 2.
 ### The verified summary
 
 ```sh
-/usr/local/bin/node scripts/triage/read.mjs --summary
+/usr/local/lib/fleet/node-24.22.1/bin/node scripts/triage/read.mjs --summary
 ```
 
 It prints the problems of the last `facts.json` (verified values only) and
 the held counts, and it sends no GlitchTip request. It is the first way for an
-agent to see a problem (`AGENTS.md`). It runs as `team` on the team VM, in the
-triage clone, by the full path that the units use
+agent to see a problem (`AGENTS.md`). It runs as `problem-triage` on openbot,
+in the triage clone, by the full path that the units use
 ([runbook](../runbook/triage.md#node-in-the-triage-clone)).
 
 ## The facts schema `frostyard.problem-triage-facts/1`
 
-`facts.json` is internal: it stays on the team VM, mode `0600`, and is never
+`facts.json` is internal: it stays on openbot, mode `0600`, and is never
 published.
 
 ```json
@@ -769,7 +771,7 @@ issue (the trust rule above) and takes the highest `(cycle, step)` found as the
 truth. So an action whose state write was lost is not repeated. The tests
 cover a crash after the issue create, after a comment and after a reopen.
 
-When `published.json` is lost (a rebuild of the team VM), the publisher
+When `published.json` is lost (a rebuild of openbot), the publisher
 finds its issues with the search API (`search/issues`, 100 for each page, each
 page 1 call). When the search holds more than 1000 issues, a page fails or
 says `incomplete_results`, or the items do not reach `total_count`, the
