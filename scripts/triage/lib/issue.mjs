@@ -7,7 +7,7 @@
 // field that is not public for its kind, a day, a number that is not a version,
 // a frame that is not a published form, and a bad key or issue id.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isPublishedFrame, repoName } from "./frames.mjs";

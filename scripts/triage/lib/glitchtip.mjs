@@ -4,7 +4,7 @@
 // failure maps to 1 fixed reason code. A message never holds a URL, a query,
 // a body, an event id or the token: the caller prints only the code.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { setTimeout as sleepDefault } from "node:timers/promises";
 
 // An answer that ends the run: auth (exit 3), unreachable (exit 4), error

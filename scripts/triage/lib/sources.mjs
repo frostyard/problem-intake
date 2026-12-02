@@ -4,7 +4,7 @@
 // rest of the run, and every failure is a SourceError, which the reader holds
 // as `source_unavailable` for that problem.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -11,7 +11,7 @@
 // `features.txt` into <dir> (default: triage/allow of this repository). Each
 // file starts with 1 seed line that names the commit.
 //
-// node: builtins only: the team VM runs this with no `npm` and no packages.
+// node: builtins only: this runs with no `npm` and no packages.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -4,7 +4,7 @@
 // check at a tag (git grep) is in the reader; this module only gives it the
 // pattern and the path.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 
 // The standard library top-level packages of the schema `frames` pattern
 // (schema/v1.json $defs.app_problem.frames). Rule 4 publishes the first path

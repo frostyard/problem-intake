@@ -8,7 +8,7 @@
 // request leaves the machine then. Tests of the production path inject `fetch`
 // and answer from memory.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

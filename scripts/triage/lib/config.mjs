@@ -3,7 +3,7 @@
 // A test overrides them only with TRIAGE_TEST=1; without it, a TRIAGE_*
 // variable stops the run with exit 2 and no request.
 //
-// node: builtins only: the team VM runs the job with no `npm`.
+// node: builtins only: openbot runs the job with no `npm`.
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
