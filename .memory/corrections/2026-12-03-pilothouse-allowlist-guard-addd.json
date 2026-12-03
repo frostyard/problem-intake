@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-03",
+  "scope": "triage/allow/features.txt, triage/routes.json, test/node/triage-read.test.mjs, test/node/triage-files.test.mjs",
+  "correction": "The triage allowlists are generated from the pinned snosi commit and are not hand-edited: a route retirement must keep an allowlist entry that the pinned commit still ships, or otherwise valid sysext_update_failed reports from snosi are held not_allowlisted. Drop a feature only by a re-seed after snosi ships its retirement.",
+  "evidence": "Review round 2 of chore/unroute-retired-pilothouse: base d29a2a98f537e7adbc68326361b117fc221f8147 still holds pilothouse.feature, and the new guard in test/node/triage-read.test.mjs fails when the entry is missing",
+  "promoted_to": ""
+}

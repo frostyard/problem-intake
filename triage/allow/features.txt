@@ -24,6 +24,7 @@ nix
 notesd
 obsidian
 paseo
+pilothouse
 podman
 porterd
 readd

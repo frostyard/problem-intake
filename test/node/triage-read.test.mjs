@@ -531,6 +531,32 @@ test("the unit and the feature allowlists", async () => {
   assert.equal(featureDenied.facts.held.not_allowlisted, 1);
 });
 
+test("a Pilothouse sysext report follows the Snosi route, and its allowlist entry is required", async () => {
+  // The app route is retired, but the sysext feature still ships from snosi,
+  // so a valid report of it routes by kind to snosi, never to Pilothouse.
+  const report = sysextFailed({ feature: "pilothouse", version: "1.4.0" });
+  assert.deepEqual(route(report, ROUTES), { repo: "frostyard/snosi" });
+
+  const filed = await oneProblem(report, { id: 402 });
+  assert.deepEqual(filed.facts.problems.map((problem) => problem.repo), ["frostyard/snosi"]);
+  assert.deepEqual(filed.facts.problems.map((problem) => problem.fields.feature), ["pilothouse"]);
+  assert.deepEqual(filed.facts.problems.map((problem) => problem.fields.feature_version), ["1.4.0"]);
+
+  // The same valid report, with the `pilothouse` allowlist entry missing, is
+  // held not_allowlisted: the guard that a hand-edited removal trips.
+  const prepared = prepare();
+  const features = join(prepared.triageDir, "allow", "features.txt");
+  const lines = readFileSync(features, "utf8").split("\n");
+  assert.ok(lines.includes("pilothouse"), "the allowlist holds the pilothouse feature");
+  writeFileSync(features, lines.filter((line) => line !== "pilothouse").join("\n"));
+  const held = await read({
+    prepared,
+    issues: [issue(403, [{ report, dateCreated: "2026-11-20T10:00:00Z" }])],
+  });
+  assert.equal(held.facts.held.not_allowlisted, 1);
+  assert.deepEqual(held.facts.problems, []);
+});
+
 test("the location check: a file below a Cargo.toml folder, and a line too far", async () => {
   // v0.9.2 has a 3-line src/main.rs at the root and an 18-line
   // app/src-tauri/src/main.rs: the longer candidate verifies line 12.
