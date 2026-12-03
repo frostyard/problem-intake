@@ -315,7 +315,6 @@ test("each row of the route table routes to its repository", () => {
     "org.frostyard.ChairLift": "frostyard/chairlift",
     "org.frostyard.nsl": "frostyard/nsl",
     "org.frostyard.intuneme": "frostyard/intuneme",
-    "org.frostyard.pilothouse": "frostyard/pilothouse",
     "org.frostyard.Frostmail": "frostyard/frostmail",
     "org.frostyard.Frostnotes": "frostyard/frostnotes",
     "org.frostyard.Frostread": "frostyard/frostread",
@@ -347,7 +346,30 @@ test("an app_id with no route is held unknown_route, and a not filed kind kind_n
   assert.deepEqual(notFiled.facts.problems, []);
 });
 
-test("the 7 apps reach their route in a whole run; a repository with no source is source_unavailable", async () => {
+test("a valid Pilothouse v1 report is accepted, held unknown_route, and files no issue", async () => {
+  const pilothouse = chairliftError({ app_id: "org.frostyard.pilothouse" });
+  // The v1 schema and the reader's rebuild accept this report.
+  assert.notEqual(rebuildReport(eventRow(pilothouse, "2026-11-20T10:00:00Z")), null);
+  // The route table leaves the app unrouted: an explicit valid report does not
+  // fall through to a kind route or to another repository.
+  assert.deepEqual(route(pilothouse, ROUTES), { held: "unknown_route" });
+
+  const run = await read({
+    issues: [
+      issue(400, [{ report: pilothouse, dateCreated: "2026-11-20T10:00:00Z" }]),
+      issue(401, [{ report: chairliftError(), dateCreated: "2026-11-20T10:00:00Z" }]),
+    ],
+  });
+  assert.equal(run.facts.held.unknown_route, 1);
+  // The supported route beside it still files its problem, and the facts hold
+  // no problem or issue target for Pilothouse.
+  assert.deepEqual(
+    run.facts.problems.map((problem) => [problem.repo, problem.fields.app_id]),
+    [["frostyard/chairlift", "org.frostyard.ChairLift"]],
+  );
+});
+
+test("the 6 apps reach their route in a whole run; a repository with no source is source_unavailable", async () => {
   const appIds = Object.keys(ROUTES.app_problem);
   // 1 issue for each app: a different app or code is a different fingerprint.
   const issues = appIds.map((appId, index) =>
@@ -363,9 +385,9 @@ test("the 7 apps reach their route in a whole run; a repository with no source i
   );
   const run = await read({ issues });
   assert.deepEqual(run.facts.problems.map((problem) => problem.repo), ["frostyard/chairlift"]);
-  // 5 apps have no fixture repository (source_unavailable); nsl has one whose
+  // 4 apps have no fixture repository (source_unavailable); nsl has one whose
   // tags hold no v0.14.0 (unverified_version).
-  assert.equal(run.facts.held.source_unavailable + run.facts.held.unverified_version, 6);
+  assert.equal(run.facts.held.source_unavailable + run.facts.held.unverified_version, 5);
   assert.equal(run.facts.held.unverified_version, 1);
 });
 

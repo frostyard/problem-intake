@@ -63,7 +63,7 @@ First check which account is active. `gh auth status` must show the operator's
 account. Then run exactly:
 
 ```sh
-for repo in chairlift nsl intuneme pilothouse frostmail frostnotes frostread snosi updex problem-intake; do
+for repo in chairlift nsl intuneme frostmail frostnotes frostread snosi updex problem-intake; do
   gh label create problem-report --force --color D93F0B --description "Opened by the problem-intake triage job" -R "frostyard/$repo"
 done
 ```
@@ -77,7 +77,7 @@ gh label list -R frostyard/updex --search problem-report
 The answer holds 1 line that starts with `problem-report`. `--force` also
 updates a label that already exists, so the loop is safe to run again.
 
-The 10 repositories are the route targets of
+The 9 repositories are the route targets of
 [`triage/routes.json`](../../triage/routes.json) plus problem-intake, which
 holds the health issue. A new route repository needs the label first, in the
 same way.
@@ -88,7 +88,7 @@ The timer stays off until every item below holds:
 
 - R2 is done: the check prints `problem-triage 600`, and the account is
   signed in to GitHub as `frostyard-machines`.
-- R3 is done: `problem-report` exists in the 10 repositories.
+- R3 is done: `problem-report` exists in the 9 repositories.
 - core ADR-0074 is merged:
   <https://github.com/frostyard/core/blob/main/docs/adr/0074-publish-verified-fault-records-as-public-issues.md>
 - The privacy page section is live, not only merged:

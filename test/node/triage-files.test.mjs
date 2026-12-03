@@ -46,8 +46,12 @@ test("triage/routes.json routes every filed kind and files the rest", () => {
   assert.deepEqual(Object.keys(routes).sort(), ["app_problem", "kinds", "not_filed", "schema"]);
   assert.equal(routes.schema, "frostyard.problem-triage-routes/1");
 
-  // An app routes by app_id, so every app of the schema has a row and no kind does.
-  assert.deepEqual(Object.keys(routes.app_problem).sort(), [...schema.$defs.app_problem.properties.app_id.enum].sort());
+  // An app routes by app_id: every row names an app of the schema and no kind
+  // does. The schema enum may hold an app with no row (a retired app): its
+  // reports are accepted and held unknown_route.
+  for (const appId of Object.keys(routes.app_problem)) {
+    assert.ok(schema.$defs.app_problem.properties.app_id.enum.includes(appId), `${appId} is not a schema app_id`);
+  }
   for (const repo of Object.values(routes.app_problem)) assert.match(repo, REPO);
 
   // Every kind of the schema is in exactly 1 of the 2 lists, and app_problem in neither.
