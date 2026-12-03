@@ -1,4 +1,4 @@
-# Seed: frostyard/snosi d29a2a98f537e7adbc68326361b117fc221f8147, scripts/triage/seed-allow.mjs. A new entry is a PR, never a value from a report.
+# Seed: frostyard/snosi 76f4314fc959d28086851f7713c9f492a9c58047, scripts/triage/seed-allow.mjs. A new entry is a PR, never a value from a report.
 1password
 1password-cli
 bitwarden
@@ -23,12 +23,12 @@ moonlight
 nix
 notesd
 obsidian
+openbot
 paseo
-pilothouse
 podman
 porterd
-readd
 sunshine
+t3code
 tailscale
 voxtype
 vscode
