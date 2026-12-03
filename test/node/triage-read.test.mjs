@@ -531,30 +531,34 @@ test("the unit and the feature allowlists", async () => {
   assert.equal(featureDenied.facts.held.not_allowlisted, 1);
 });
 
-test("a Pilothouse sysext report follows the Snosi route, and its allowlist entry is required", async () => {
-  // The app route is retired, but the sysext feature still ships from snosi,
-  // so a valid report of it routes by kind to snosi, never to Pilothouse.
+test("a retired Pilothouse sysext report still routes to Snosi but is held not_allowlisted", async () => {
+  // The pinned snosi commit no longer ships the sysext, so the seed drops the
+  // feature. The report stays a valid v1 report that routes by kind to snosi,
+  // never to Pilothouse; the allowlist alone holds it, and no issue is filed.
   const report = sysextFailed({ feature: "pilothouse", version: "1.4.0" });
+  assert.notEqual(rebuildReport(eventRow(report, "2026-11-20T10:00:00Z")), null);
   assert.deepEqual(route(report, ROUTES), { repo: "frostyard/snosi" });
 
-  const filed = await oneProblem(report, { id: 402 });
-  assert.deepEqual(filed.facts.problems.map((problem) => problem.repo), ["frostyard/snosi"]);
-  assert.deepEqual(filed.facts.problems.map((problem) => problem.fields.feature), ["pilothouse"]);
-  assert.deepEqual(filed.facts.problems.map((problem) => problem.fields.feature_version), ["1.4.0"]);
+  const features = readFileSync(join(ROOT, "triage", "allow", "features.txt"), "utf8").split("\n");
+  assert.ok(!features.includes("pilothouse"), "the seed still holds the retired pilothouse feature");
+  assert.ok(features.includes("docker"), "the seed no longer holds a still-shipped feature");
 
-  // The same valid report, with the `pilothouse` allowlist entry missing, is
-  // held not_allowlisted: the guard that a hand-edited removal trips.
+  const held = await oneProblem(report, { id: 402 });
+  assert.equal(held.facts.held.not_allowlisted, 1);
+  assert.deepEqual(held.facts.problems, []);
+
+  // The negative control: with the retired entry hand-added back to a copy of
+  // the triage folder, the same report files. The guard therefore catches a
+  // seed that keeps the feature, and the route beside the hold is still live.
   const prepared = prepare();
-  const features = join(prepared.triageDir, "allow", "features.txt");
-  const lines = readFileSync(features, "utf8").split("\n");
-  assert.ok(lines.includes("pilothouse"), "the allowlist holds the pilothouse feature");
-  writeFileSync(features, lines.filter((line) => line !== "pilothouse").join("\n"));
-  const held = await read({
+  const featuresFile = join(prepared.triageDir, "allow", "features.txt");
+  writeFileSync(featuresFile, `${readFileSync(featuresFile, "utf8").trimEnd()}\npilothouse\n`);
+  const control = await read({
     prepared,
     issues: [issue(403, [{ report, dateCreated: "2026-11-20T10:00:00Z" }])],
   });
-  assert.equal(held.facts.held.not_allowlisted, 1);
-  assert.deepEqual(held.facts.problems, []);
+  assert.deepEqual(control.facts.problems.map((problem) => problem.repo), ["frostyard/snosi"]);
+  assert.deepEqual(control.facts.problems.map((problem) => problem.fields.feature), ["pilothouse"]);
 });
 
 test("the location check: a file below a Cargo.toml folder, and a line too far", async () => {
