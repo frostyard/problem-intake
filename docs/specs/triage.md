@@ -419,7 +419,6 @@ Routing is by kind and `app_id`; the GlitchTip project is not used.
 | `app_problem` `org.frostyard.ChairLift` | `frostyard/chairlift` |
 | `app_problem` `org.frostyard.nsl` | `frostyard/nsl` |
 | `app_problem` `org.frostyard.intuneme` | `frostyard/intuneme` |
-| `app_problem` `org.frostyard.pilothouse` | `frostyard/pilothouse` |
 | `app_problem` `org.frostyard.Frostmail` | `frostyard/frostmail` |
 | `app_problem` `org.frostyard.Frostnotes` | `frostyard/frostnotes` |
 | `app_problem` `org.frostyard.Frostread` | `frostyard/frostread` |
@@ -429,6 +428,10 @@ Routing is by kind and `app_id`; the GlitchTip project is not used.
 
 An unknown `app_id` or kind is held `unknown_route`; a kind in `not_filed` is
 held `kind_not_filed`.
+
+`org.frostyard.pilothouse` stays a valid `app_id` of problem-report v1, but it
+has no route: its reports are accepted and held `unknown_route`, and no issue
+is filed for them.
 
 ## Noise
 
@@ -551,7 +554,7 @@ A frame that does not verify is shown as `unverified`
 A frame belongs to the routed module when it starts with
 `github.com/frostyard/<repo>` followed by `.` or `/`, where `<repo>` is the
 repository name of the route in [`triage/routes.json`](../../triage/routes.json);
-all 7 app repositories have the module `github.com/frostyard/<repo>` today.
+all 6 routed app repositories have the module `github.com/frostyard/<repo>` today.
 
 The module part of the frame is found with no tag, by 1 rule: it is
 `github.com/frostyard/<repo>/v<N>` when the frame continues with `/v<N>`
