@@ -5,8 +5,7 @@
     "org.frostyard.nsl": "frostyard/nsl",
     "org.frostyard.intuneme": "frostyard/intuneme",
     "org.frostyard.Frostmail": "frostyard/frostmail",
-    "org.frostyard.Frostnotes": "frostyard/frostnotes",
-    "org.frostyard.Frostread": "frostyard/frostread"
+    "org.frostyard.Frostnotes": "frostyard/frostnotes"
   },
   "kinds": {
     "unit_failed": "frostyard/snosi",
