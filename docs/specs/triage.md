@@ -421,7 +421,6 @@ Routing is by kind and `app_id`; the GlitchTip project is not used.
 | `app_problem` `org.frostyard.intuneme` | `frostyard/intuneme` |
 | `app_problem` `org.frostyard.Frostmail` | `frostyard/frostmail` |
 | `app_problem` `org.frostyard.Frostnotes` | `frostyard/frostnotes` |
-| `app_problem` `org.frostyard.Frostread` | `frostyard/frostread` |
 | `unit_failed`, `update_stage_failed`, `booted_older_image`, `tpm_unlock`, `integrity_error` | `frostyard/snosi` |
 | `sysext_update_failed` | `frostyard/snosi`; most such faults are sysext publication faults, and the owner transfers the issue to `frostyard/updex` when the fault is in updex code |
 | `crash`, `count` | not filed |
@@ -430,6 +429,10 @@ An unknown `app_id` or kind is held `unknown_route`; a kind in `not_filed` is
 held `kind_not_filed`.
 
 `org.frostyard.pilothouse` stays a valid `app_id` of problem-report v1, but it
+has no route: its reports are accepted and held `unknown_route`, and no issue
+is filed for them.
+
+`org.frostyard.Frostread` stays a valid `app_id` of problem-report v1, but it
 has no route: its reports are accepted and held `unknown_route`, and no issue
 is filed for them.
 
@@ -554,7 +557,7 @@ A frame that does not verify is shown as `unverified`
 A frame belongs to the routed module when it starts with
 `github.com/frostyard/<repo>` followed by `.` or `/`, where `<repo>` is the
 repository name of the route in [`triage/routes.json`](../../triage/routes.json);
-all 6 routed app repositories have the module `github.com/frostyard/<repo>` today.
+all 5 routed app repositories have the module `github.com/frostyard/<repo>` today.
 
 The module part of the frame is found with no tag, by 1 rule: it is
 `github.com/frostyard/<repo>/v<N>` when the frame continues with `/v<N>`

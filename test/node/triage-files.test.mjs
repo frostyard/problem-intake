@@ -47,9 +47,10 @@ test("triage/routes.json routes every filed kind and files the rest", () => {
   assert.equal(routes.schema, "frostyard.problem-triage-routes/1");
 
   // An app routes by app_id. The route keys are exactly the schema enum minus
-  // the explicit retired app: org.frostyard.pilothouse stays valid in v1 but
-  // has no route, so its reports are held unknown_route.
-  const RETIRED_APP_IDS = ["org.frostyard.pilothouse"];
+  // the explicit retired apps: org.frostyard.pilothouse and
+  // org.frostyard.Frostread stay valid in v1 but have no route, so their
+  // reports are held unknown_route.
+  const RETIRED_APP_IDS = ["org.frostyard.pilothouse", "org.frostyard.Frostread"];
   const routedApps = schema.$defs.app_problem.properties.app_id.enum.filter((appId) => !RETIRED_APP_IDS.includes(appId));
   assert.deepEqual(Object.keys(routes.app_problem).sort(), [...routedApps].sort());
   for (const repo of Object.values(routes.app_problem)) assert.match(repo, REPO);
