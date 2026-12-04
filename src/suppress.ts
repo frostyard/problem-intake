@@ -62,33 +62,28 @@ function byValueThenKey(a: Item, b: Item): number {
   return a.value - b.value || (a.key < b.key ? -1 : 1);
 }
 
-// Make 1 equation safe: when exactly 1 of its values is suppressed, suppress
-// the smallest published part, or the total when no part is published.
-// Returns true when it changed anything.
-function protect(total: Item, parts: Item[]): boolean {
-  const all = [total, ...parts];
-  if (all.filter((item) => item.suppressed).length !== 1) return false;
-  const candidates = parts.filter((item) => !item.suppressed).sort(byValueThenKey);
-  // With no published part left, the 1 suppressed value is a part, so the
-  // total is still published: suppress it.
-  const pick = candidates[0] ?? total;
+// Suppress 1 more part of an equation (the smallest published part), or its
+// total when no part is published. Returns true when it changed anything.
+function widen(total: Item, parts: Item[]): boolean {
+  const pick = parts.filter((item) => !item.suppressed).sort(byValueThenKey)[0] ?? total;
+  if (pick.suppressed) return false;
   pick.suppressed = true;
   return true;
+}
+
+// Make 1 equation safe: when exactly 1 of its values is suppressed, suppress 1
+// more value of it (widen). With no published part left, the 1 suppressed
+// value is a part, so the total is still published, and widen suppresses it.
+// Returns true when it changed anything.
+function protect(total: Item, parts: Item[]): boolean {
+  if ([total, ...parts].filter((item) => item.suppressed).length !== 1) return false;
+  return widen(total, parts);
 }
 
 // The sum of (value - 1) over the suppressed items: 0 means that a reader
 // who knows their sum knows that each one is 1.
 function slack(items: Item[]): number {
   return items.filter((item) => item.suppressed).reduce((sum, item) => sum + item.value - 1, 0);
-}
-
-// Suppress 1 more part of an equation (the smallest published part), or its
-// total when no part is published.
-function widen(total: Item, parts: Item[]): boolean {
-  const pick = parts.filter((item) => !item.suppressed).sort(byValueThenKey)[0] ?? total;
-  if (pick.suppressed) return false;
-  pick.suppressed = true;
-  return true;
 }
 
 // The bound rule for a group with a published total.
