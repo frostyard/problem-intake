@@ -298,6 +298,37 @@ describe("GET /v1/stats and /v1/health", () => {
     expect(response.headers.get("allow")).toBe("GET, HEAD");
   });
 
+  // Every method that is not GET or HEAD is refused on all three read paths,
+  // with the same fixed answer and without touching KV (docs/specs/intake-api.md).
+  const rejectedCases: [string, string][] = (["PUT", "DELETE", "OPTIONS", "PATCH"] as const).flatMap((method) =>
+    ["/v1/stats", "/v1/stats/2026-W45", "/v1/health"].map((path) => [method, path] as [string, string]),
+  );
+
+  it.each(rejectedCases)("answers %s %s with 405", async (method, path) => {
+    const response = await call(new Request(`${base}${path}`, { method }), makeEnv());
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expect(await response.json()).toEqual({ error: "method_not_allowed" });
+  });
+
+  it.each(rejectedCases)("answers %s %s with 405 before any KV read", async (method, path) => {
+    const get = vi.fn(() => {
+      throw new Error("unexpected_kv_read");
+    });
+    const list = vi.fn(() => {
+      throw new Error("unexpected_kv_read");
+    });
+    const response = await call(
+      new Request(`${base}${path}`, { method }),
+      makeEnv({ STATS: { get, list } as unknown as KVNamespace }),
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expect(await response.json()).toEqual({ error: "method_not_allowed" });
+    expect(get).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
+  });
+
   it.each(["2026-W99", "2026-W45"])("answers POST /v1/stats/%s with 405 before any KV read", async (week) => {
     const get = vi.fn(() => {
       throw new Error("unexpected_kv_read");
