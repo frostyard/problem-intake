@@ -33,8 +33,11 @@ async function handleHealth(env: Env): Promise<Response> {
   });
 }
 
-function isRead(method: string): boolean {
-  return method === "GET" || method === "HEAD";
+// Answers a read route only for GET or HEAD. The handler is built lazily, so a
+// rejected method validates nothing and reads no KV.
+function readOnly(request: Request, handler: () => Promise<Response>): Response | Promise<Response> {
+  if (request.method === "GET" || request.method === "HEAD") return handler();
+  return methodNotAllowed("GET, HEAD");
 }
 
 export async function route(request: Request, env: Env): Promise<Response> {
@@ -43,14 +46,14 @@ export async function route(request: Request, env: Env): Promise<Response> {
     return request.method === "POST" ? handleReport(request, env) : methodNotAllowed("POST");
   }
   if (pathname === "/v1/stats") {
-    return isRead(request.method) ? handleStats(env) : methodNotAllowed("GET, HEAD");
+    return readOnly(request, () => handleStats(env));
   }
   if (pathname === "/v1/health") {
-    return isRead(request.method) ? handleHealth(env) : methodNotAllowed("GET, HEAD");
+    return readOnly(request, () => handleHealth(env));
   }
   const week = STATS_WEEK.exec(pathname);
   if (week !== null) {
-    return isRead(request.method) ? handleStatsWeek(env, week[1]) : methodNotAllowed("GET, HEAD");
+    return readOnly(request, () => handleStatsWeek(env, week[1]));
   }
   return notFound();
 }
