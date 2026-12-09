@@ -298,6 +298,35 @@ describe("GET /v1/stats and /v1/health", () => {
     expect(response.headers.get("allow")).toBe("GET, HEAD");
   });
 
+  it.each(["2026-W99", "2026-W45"])("answers POST /v1/stats/%s with 405 before any KV read", async (week) => {
+    const get = vi.fn(() => {
+      throw new Error("unexpected_kv_read");
+    });
+    const response = await call(
+      new Request(`${base}/v1/stats/${week}`, { method: "POST" }),
+      makeEnv({ STATS: { get } as unknown as KVNamespace }),
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expect(await response.json()).toEqual({ error: "method_not_allowed" });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["/v1/stats", "public, max-age=3600"],
+    ["/v1/health", "public, max-age=300"],
+  ])("answers HEAD %s with the GET status and cache header", async (path, cache) => {
+    const response = await call(new Request(`${base}${path}`, { method: "HEAD" }), makeEnv());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(cache);
+    expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+  });
+
+  it("answers HEAD for a week that is not stored with 404", async () => {
+    const response = await call(new Request(`${base}/v1/stats/2026-W46`, { method: "HEAD" }), makeEnv());
+    expect(response.status).toBe(404);
+  });
+
   it("serves a fixed body before the first health run, then the document", async () => {
     const before = await call(new Request(`${base}/v1/health`), makeEnv());
     expect(await before.json()).toEqual({ schema: "frostyard.problem-intake-health/1", status: "no_data" });
