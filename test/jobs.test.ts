@@ -262,6 +262,23 @@ describe("scheduled entry point", () => {
 describe("GET /v1/stats and /v1/health", () => {
   const base = "https://report.frostyard.org";
 
+  // Every error answer is fixed JSON that is never cached (docs/specs/intake-api.md).
+  function expectErrorHeaders(response: Response): void {
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+  }
+
+  // A KV binding that fails the test on any read or list.
+  function kvThatMustNotBeRead() {
+    const get = vi.fn(() => {
+      throw new Error("unexpected_kv_read");
+    });
+    const list = vi.fn(() => {
+      throw new Error("unexpected_kv_read");
+    });
+    return { get, list, binding: { get, list } as unknown as KVNamespace };
+  }
+
   it("serves an empty index before the first job", async () => {
     const response = await call(new Request(`${base}/v1/stats`), makeEnv());
     expect(response.status).toBe(200);
@@ -296,6 +313,8 @@ describe("GET /v1/stats and /v1/health", () => {
     const response = await call(new Request(`${base}${path}`, { method: "POST" }), makeEnv());
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expectErrorHeaders(response);
+    expect(await response.json()).toEqual({ error: "method_not_allowed" });
   });
 
   // Every method that is not GET or HEAD is refused on all three read paths,
@@ -308,40 +327,50 @@ describe("GET /v1/stats and /v1/health", () => {
     const response = await call(new Request(`${base}${path}`, { method }), makeEnv());
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expectErrorHeaders(response);
     expect(await response.json()).toEqual({ error: "method_not_allowed" });
   });
 
   it.each(rejectedCases)("answers %s %s with 405 before any KV read", async (method, path) => {
-    const get = vi.fn(() => {
-      throw new Error("unexpected_kv_read");
-    });
-    const list = vi.fn(() => {
-      throw new Error("unexpected_kv_read");
-    });
-    const response = await call(
-      new Request(`${base}${path}`, { method }),
-      makeEnv({ STATS: { get, list } as unknown as KVNamespace }),
-    );
+    const kv = kvThatMustNotBeRead();
+    const response = await call(new Request(`${base}${path}`, { method }), makeEnv({ STATS: kv.binding }));
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expectErrorHeaders(response);
     expect(await response.json()).toEqual({ error: "method_not_allowed" });
-    expect(get).not.toHaveBeenCalled();
-    expect(list).not.toHaveBeenCalled();
+    expect(kv.get).not.toHaveBeenCalled();
+    expect(kv.list).not.toHaveBeenCalled();
   });
 
-  it.each(["2026-W99", "2026-W45"])("answers POST /v1/stats/%s with 405 before any KV read", async (week) => {
-    const get = vi.fn(() => {
-      throw new Error("unexpected_kv_read");
-    });
+  // The method check comes before the week check: 2026-W99 does not match the
+  // week pattern, yet a refused method answers 405, not 404, and reads no KV.
+  const weekMethodCases: [string, string][] = (["POST", "PUT", "DELETE", "OPTIONS", "PATCH"] as const).flatMap(
+    (method) => ["2026-W99", "2026-W45"].map((week) => [method, week] as [string, string]),
+  );
+
+  it.each(weekMethodCases)("answers %s /v1/stats/%s with 405 before validation or any KV read", async (method, week) => {
+    const kv = kvThatMustNotBeRead();
     const response = await call(
-      new Request(`${base}/v1/stats/${week}`, { method: "POST" }),
-      makeEnv({ STATS: { get } as unknown as KVNamespace }),
+      new Request(`${base}/v1/stats/${week}`, { method }),
+      makeEnv({ STATS: kv.binding }),
     );
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("GET, HEAD");
+    expectErrorHeaders(response);
     expect(await response.json()).toEqual({ error: "method_not_allowed" });
-    expect(get).not.toHaveBeenCalled();
+    expect(kv.get).not.toHaveBeenCalled();
+    expect(kv.list).not.toHaveBeenCalled();
   });
+
+  it.each(["/v1/stats/2026-W46", "/v1/stats/2026-W99", "/v1/unknown"])(
+    "answers GET %s with 404 and the error headers",
+    async (path) => {
+      const response = await call(new Request(`${base}${path}`), makeEnv());
+      expect(response.status).toBe(404);
+      expectErrorHeaders(response);
+      expect(await response.json()).toEqual({ error: "not_found" });
+    },
+  );
 
   it.each([
     ["/v1/stats", "public, max-age=3600"],
@@ -356,6 +385,7 @@ describe("GET /v1/stats and /v1/health", () => {
   it("answers HEAD for a week that is not stored with 404", async () => {
     const response = await call(new Request(`${base}/v1/stats/2026-W46`, { method: "HEAD" }), makeEnv());
     expect(response.status).toBe(404);
+    expectErrorHeaders(response);
   });
 
   it("serves a fixed body before the first health run, then the document", async () => {
