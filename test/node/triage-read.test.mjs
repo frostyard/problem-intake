@@ -675,6 +675,16 @@ test("the negative frames never verify and are never published as themselves", a
   }
 });
 
+test("a frame that matches only a source comment does not verify", async () => {
+  const run = await oneProblem(
+    chairliftPanic(["runtime.gopanic", "github.com/frostyard/chairlift/internal/load.CommentOnly"]),
+    { id: 78 },
+  );
+  assert.equal(run.exitCode, 0);
+  assert.deepEqual(run.facts.problems, []);
+  assert.equal(run.facts.held.unverified_code, 1);
+});
+
 test("a frame after the first 3 is shown as unverified when it does not verify", async () => {
   const run = await oneProblem(
     chairliftPanic([
