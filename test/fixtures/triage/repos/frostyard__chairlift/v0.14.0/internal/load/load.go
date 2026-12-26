@@ -1,5 +1,7 @@
 package load
 
+// func CommentOnly() {}
+
 // Load is the generic free function form of the frame rule.
 func Load[T any]() (T, error) {
 	var zero T

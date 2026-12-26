@@ -1004,27 +1004,29 @@ test("a partial watched entry, or a partial run, counts no covered day", async (
   assert.equal(readPublished(partialRun).keys[KEY].covered_days, 0);
 });
 
-test("a muted key is never commented on and never reopened", async () => {
-  const world = makeWorld({ labels: { "frostyard/snosi": ["problem-report"] } });
-  const problem = unitProblem({ observations: [observation({ version: "20261121093000", lastSeenDay: "2026-11-21" })] });
-  const { number } = setupTracked(world, problem, {
-    step: "released",
-    state: "released",
-    boundary: "image:snow:20261120093000",
-    releasedDay: "2026-11-20",
-    closed: true,
-    stateReason: "NOT_PLANNED",
-    closedAt: "2026-11-20T12:00:00Z",
-  });
-  writeFacts(world, factsDoc({ problems: [problem], watched: [{ key: KEY, coverage: "complete" }] }));
+for (const [reason, stateReason] of [["not planned", "NOT_PLANNED"], ["duplicate", "DUPLICATE"]]) {
+  test(`a key closed as ${reason} stays muted when a new report arrives`, async () => {
+    const world = makeWorld({ labels: { "frostyard/snosi": ["problem-report"] } });
+    const problem = unitProblem({ observations: [observation({ version: "20261121093000", lastSeenDay: "2026-11-21" })] });
+    const { number } = setupTracked(world, problem, {
+      step: "released",
+      state: "released",
+      boundary: "image:snow:20261120093000",
+      releasedDay: "2026-11-20",
+      closed: true,
+      stateReason,
+      closedAt: "2026-11-20T12:00:00Z",
+    });
+    writeFacts(world, factsDoc({ problems: [problem], watched: [{ key: KEY, coverage: "complete" }] }));
 
-  assert.equal(await run(world), 0);
-  const published = readPublished(world);
-  assert.equal(published.keys[KEY].state, "muted");
-  assert.deepEqual(commentPosts(world), []);
-  assert.deepEqual(statePatches(world), []);
-  assert.equal(commentBodies(world, "frostyard/snosi", number).length, 1);
-});
+    assert.equal(await run(world), 0);
+    const published = readPublished(world);
+    assert.equal(published.keys[KEY].state, "muted");
+    assert.deepEqual(commentPosts(world), []);
+    assert.deepEqual(statePatches(world), []);
+    assert.equal(commentBodies(world, "frostyard/snosi", number).length, 1);
+  });
+}
 
 // ---------------------------------------------------------------------------
 // The regression of a released fix
