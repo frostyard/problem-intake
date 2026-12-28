@@ -1,6 +1,6 @@
 # 0008 — The triage job runs as its own account on openbot
 
-- **Status:** Accepted
+- **Status:** Superseded by [0009](0009-retire-automated-problem-triage.md)
 - **Date:** 2026-12-02
 
 ## Context
@@ -72,7 +72,7 @@ history of `published.json` and `health.json` continues.
   under `/var/lib/openbot` only, not `/var/lib/problem-triage`. After a
   rebuild of openbot the operator writes the token file and the `gh` sign-in
   again, and the publisher rebuilds `published.json` as
-  [specs/triage.md](../specs/triage.md#close-the-loop) states.
+  [specs/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/specs/triage.md#close-the-loop) states.
 
 ## Alternatives considered
 
@@ -83,9 +83,9 @@ history of `published.json` and `health.json` continues.
 
 ## References
 
-- Shapes: [design/triage.md](../design/triage.md),
-  [specs/triage.md](../specs/triage.md),
-  [runbook/triage.md](../runbook/triage.md)
+- Shapes: [design/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/design/triage.md),
+  [specs/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/specs/triage.md),
+  [runbook/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/runbook/triage.md)
 - Builds on: [ADR-0006](0006-a-triage-job-files-verified-problems-as-public-issues.md)
   (supersedes its host and account part)
 - Cause: bketelsen/fleet

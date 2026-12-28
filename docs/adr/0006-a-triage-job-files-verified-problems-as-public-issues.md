@@ -1,6 +1,6 @@
 # 0006 — A daily triage job files verified problems as public issues in the owner repository
 
-- **Status:** Accepted; the host and the account of the job superseded by [0008](0008-the-triage-job-runs-as-its-own-account-on-openbot.md)
+- **Status:** Superseded by [0009](0009-retire-automated-problem-triage.md)
 - **Date:** 2026-11-06
 
 ## Context
@@ -46,7 +46,7 @@ Facts of GlitchTip 6.2.6, the version that runs
   user in systemd user units that the fleet role `team_vm` of bketelsen/fleet
   installs: the read and the publish at 06:15 America/New_York, and
   `scripts/triage/watchdog.mjs` at 12:00. No model runs them
-  ([design/triage.md](../design/triage.md)).
+  ([design/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/design/triage.md)).
 - **Read-only token.** The reader sends
   `Authorization: Bearer <token>` with `GET` only, to
   `https://glitchtip.ketelsen.cloud/api/0/`. The token has the scopes
@@ -55,7 +55,7 @@ Facts of GlitchTip 6.2.6, the version that runs
   directory mode `0700`, file mode `0600`, outside every repository, with
   `glitchtip-read.created` (the creation day) beside it. This file, the
   operator step that writes it and its rotation live in
-  [runbook/triage.md](../runbook/triage.md); no other file holds its value.
+  [runbook/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/runbook/triage.md); no other file holds its value.
 - **Verification before publication.** A value reaches an issue only after the
   job finds it in a public source of the organization: a release tag of the
   routed repository, the source at that tag (a code literal, a Go function, a
@@ -98,7 +98,7 @@ Facts of GlitchTip 6.2.6, the version that runs
   the sender cannot name a package function as a method of a type that has no
   such method.
 - **1 issue for each problem key, in the repository that owns the code.**
-  Routing is by kind and `app_id` ([triage/routes.json](../../triage/routes.json));
+  Routing is by kind and `app_id` ([triage/routes.json (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/triage/routes.json));
   the GlitchTip project is not used. The label is `problem-report` and the
   author is the machine account `frostyard-machines`.
 - **The version rule is the loop's authority.** A fix PR names the issue
@@ -174,9 +174,9 @@ Facts of GlitchTip 6.2.6, the version that runs
 
 ## References
 
-- Shapes: [specs/triage.md](../specs/triage.md),
-  [design/triage.md](../design/triage.md),
-  [runbook/triage.md](../runbook/triage.md)
+- Shapes: [specs/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/specs/triage.md),
+  [design/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/design/triage.md),
+  [runbook/triage.md (historical)](https://github.com/frostyard/problem-intake/blob/62ce7bbde76e4dc93690668c1d13ae8790bf9a0a/docs/runbook/triage.md)
 - Builds on: [ADR-0003](0003-intake-worker-validates-strips-and-forwards.md),
   [ADR-0004](0004-glitchtip-env-file-and-72-day-retention.md),
   [ADR-0005](0005-the-worker-sends-no-report-id-tag.md),

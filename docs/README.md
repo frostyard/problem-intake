@@ -26,18 +26,17 @@ Docs are split by the question they answer:
 - [0006 — A daily triage job files verified problems as public issues in the owner repository](adr/0006-a-triage-job-files-verified-problems-as-public-issues.md)
 - [0007 — GlitchTip runs as 1 all-in-one web service](adr/0007-glitchtip-runs-as-one-all-in-one-web-service.md)
 - [0008 — The triage job runs as its own account on openbot](adr/0008-the-triage-job-runs-as-its-own-account-on-openbot.md)
+- [0009 — Retire automated problem triage](adr/0009-retire-automated-problem-triage.md)
 
 ### Design
 
 - [Problem intake](design/intake.md)
-- [Problem triage](design/triage.md)
 
 ### Specs
 
 - [The intake HTTP API](specs/intake-api.md)
 - [Analytics Engine data points](specs/analytics-points.md)
 - [Weekly aggregates, frostyard.problem-stats/1](specs/stats.md)
-- [Problem triage, frostyard.problem-triage-facts/1](specs/triage.md)
 
 ### Plans
 
@@ -47,7 +46,6 @@ Docs are split by the question they answer:
 
 - [Deploy the Worker](runbook/deploy.md)
 - [GlitchTip on TrueNAS](runbook/glitchtip.md)
-- [Problem triage](runbook/triage.md)
 
 ## Conventions
 
