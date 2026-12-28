@@ -49,23 +49,17 @@ each add a record add 2 different files, so they do not conflict.
   [quality loop](https://github.com/frostyard/core/blob/main/docs/design/quality-loop.md),
   Learn station).
 
-This repository has 1 form: the folder. The old single file does not come
-back. Its records moved here as `legacy-` record files.
+This repository uses only the folder. Records from `.memory/corrections.jsonl`
+were moved here as `legacy-` files. Do not bring back the single file.
 
 ## Tools
 
 - `make verify` runs this repository's `scripts/check-corrections.mjs`, which
   checks the folder form. `make ci BASE=<ref>` adds `--base <ref>`: it also
   checks that no record is removed, renamed or changed except a filled empty
-  `promoted_to`.
+  `promoted_to`, and that the old file has not come back.
 - Core's `new-correction.mjs` is an optional helper that writes 1 record file
   in canonical form
   ([source](https://github.com/frostyard/core/blob/main/scripts/new-correction.mjs)).
   Run it from a copy outside this repository; it is not vendored here. A
   file written by hand is checked the same way.
-- Core's `migrate-corrections.mjs`
-  ([source](https://github.com/frostyard/core/blob/main/scripts/migrate-corrections.mjs))
-  moves an old corrections file into the folder. An open PR that still adds
-  lines to the old file merges `main`, keeps its own version of the old file,
-  and runs it with `--pr <N>`: its new lines become `<date>-pr-<N>-<k>.json`
-  files.
